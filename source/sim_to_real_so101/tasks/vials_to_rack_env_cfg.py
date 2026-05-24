@@ -36,6 +36,8 @@ from sim_to_real_so101.mdp import (
     ROBOT_COLORS,
     randomize_mat_rotation,
     randomize_robot_color,
+    randomize_lightbox_color,
+    LIGHTBOX_COLORS,
     any_vial_grasped,
     vial_placed_on_rack,
     vial_placed_on_rack_termination,
@@ -187,6 +189,15 @@ class VialsToRackEventDRCfg(VialsToRackEventCfg):
         params={
             "yaw_range": (-0.3, 0.3),  # ±17° rotation
             "asset_cfg": SceneEntityCfg("mat"),
+        },
+    )
+
+    reset_lightbox_color = EventTerm(
+        func=randomize_lightbox_color,
+        mode="reset",
+        params={
+            "color_names": list(LIGHTBOX_COLORS.keys()),
+            "asset_cfg": SceneEntityCfg("lightstudio"),
         },
     )
 

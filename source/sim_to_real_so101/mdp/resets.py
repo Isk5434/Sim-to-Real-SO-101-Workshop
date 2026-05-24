@@ -38,8 +38,55 @@ ROBOT_COLORS = {
     "black": (0.08, 0.08, 0.08),
 }
 
+# Lightbox wall color palette (neutral tones that look natural under studio lighting)
+LIGHTBOX_COLORS = {
+    "white":       (0.95, 0.95, 0.95),
+    "light_gray":  (0.72, 0.72, 0.72),
+    "warm_gray":   (0.76, 0.72, 0.66),
+    "dark_gray":   (0.30, 0.30, 0.30),
+    "beige":       (0.88, 0.82, 0.70),
+    "light_blue":  (0.68, 0.78, 0.90),
+    "sage_green":  (0.62, 0.74, 0.62),
+    "blush":       (0.90, 0.72, 0.68),
+}
 
-def randomize_robot_color(env, 
+
+def randomize_lightbox_color(
+    env,
+    env_ids: torch.Tensor | None,
+    color_names: list[str] = list(LIGHTBOX_COLORS.keys()),
+    asset_cfg: SceneEntityCfg = None,
+):
+    """Randomly set lightbox wall color on each reset by scanning for OmniPBR shaders."""
+    idx = torch.randint(0, len(color_names), (1,), device="cpu").item()
+    selected_color = LIGHTBOX_COLORS[color_names[idx]]
+
+    stage = get_current_stage()
+    asset = env.scene[asset_cfg.name]
+    # Search for all Shader prims under the LightBox hierarchy
+    box_root = asset.prim_paths[0]
+    shader_pattern = box_root + "/LightBox/Looks/*/Shader"
+    shaders = sim_utils.find_matching_prims(shader_pattern)
+
+    # Fallback: traverse all descendants if pattern returns nothing
+    if not shaders:
+        from pxr import Usd
+        root_prim = stage.GetPrimAtPath(box_root)
+        if root_prim.IsValid():
+            for prim in Usd.PrimRange(root_prim):
+                if prim.GetTypeName() == "Shader":
+                    attr = prim.GetAttribute("inputs:diffuse_color_constant")
+                    if attr.IsValid():
+                        shaders.append(prim)
+
+    with Sdf.ChangeBlock():
+        for shader in shaders:
+            attr = shader.GetAttribute("inputs:diffuse_color_constant")
+            if attr.IsValid():
+                attr.Set(selected_color)
+
+
+def randomize_robot_color(env,
     env_ids: torch.Tensor | None,
     color_names: list[str] = list(ROBOT_COLORS.keys()),
 ):
